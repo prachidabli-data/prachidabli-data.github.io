@@ -1,0 +1,7 @@
+check,expected,actual,passed
+Row count,"1,067,371","1,067,371",True
+Columns,"Invoice, StockCode, Description, Quantity, InvoiceDate, Price, CustomerID, Country","Invoice, StockCode, Description, Quantity, InvoiceDate, Price, CustomerID, Country",True
+First invoice,2009-12-01 07:45:00,2009-12-01 07:45:00,True
+Last invoice,2011-12-09 12:50:00,2011-12-09 12:50:00,True
+"No blank invoice, stock code, quantity, date, price or country",0,0,True
+Quantities are whole numbers,0 fractional,0 fractional,True

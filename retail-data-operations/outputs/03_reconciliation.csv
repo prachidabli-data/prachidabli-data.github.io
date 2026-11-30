@@ -1,0 +1,6 @@
+check,expected,actual,difference,status
+Rows: raw = sales + returns + exceptions,1067371.0,1067371.0,0.0,PASS
+Value (GBP): raw = sales + returns + exceptions,19287250.57,19287250.57,0.0,PASS
+Every raw source_row appears exactly once,1067371.0,1067371.0,0.0,PASS
+Sales lines with quantity or price <= 0,0.0,0.0,0.0,PASS
+Returns lines with quantity >= 0,0.0,0.0,0.0,PASS

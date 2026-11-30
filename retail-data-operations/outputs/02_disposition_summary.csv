@@ -1,0 +1,10 @@
+code,name,label,rule,action,owner,rows,pct_rows,value_gbp
+D1,DUPLICATE_ROW,Exact duplicate row,All eight fields identical to an earlier row,Remove; keep the first occurrence,Data operations,34335,3.2167821685243467,431716.87
+D2,TEST_RECORD,Test record,Stock code TEST001 or TEST002,Remove from all reporting,Data operations,17,0.0015926983213896573,203.5
+D3,FINANCE_ENTRY,Finance or manual entry,"Stock code B, M, ADJUST, BANK CHARGES, AMAZONFEE or CRUK",Route to finance; exclude from product sales,Finance,1620,0.1517747812147791,-488295.249
+D4,GIFT_VOUCHER,Gift voucher,Stock code gift_0001_* or GIFT,"Route to finance as a liability, not product sales",Finance,101,0.009462501791785613,1686.6100000000001
+D5,FULFILMENT_CHARGE,"Postage, carriage, discount or samples","Stock code POST, DOT, C2, C3, D or S",Report separately from product sales,Fulfilment,4063,0.3806548988121281,414539.77
+D6,ZERO_PRICE_ADJUSTMENT,Zero-price stock adjustment,"Price is 0 (damaged, missing, found or undescribed lines)",Route to inventory for stock reconciliation,Inventory,5963,0.5586623582615604,0.0
+D7,RETURN,Cancellation or return,Invoice number starts with C,Load to the returns table,Customer service,17915,1.6784229663350418,-716462.5700000001
+D8,VALID_SALE,Valid product sale,Passes every rule above,Load to the sales table,Data operations,1003357,94.00264762673896,19643861.637
+,TOTAL,All raw rows,,,,1067371,100.0,19287250.568

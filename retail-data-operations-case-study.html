@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail Data Operations | Prachi Dabli</title>
+<meta name="description" content="A retail data operations case study on 1,067,371 real transaction lines from a UK online retailer: ingestion checks, a data quality rules catalogue, an exceptions log routed to owners, full reconciliation, SQL reporting and an Excel operations pack.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Hanken+Grotesk:ital,wght@0,300..800;1,400..600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-900:#0B1626; --navy-800:#0F1E33; --navy-700:#16294A; --navy-600:#23406B; --navy-500:#33547F;
+    --cream:#FAF6EE; --cream-2:#F2ECDE; --cream-3:#E8E0CC;
+    --amber:#E0A030; --amber-bright:#F4B63F; --amber-dark:#BD831C;
+    --ink:#15203A; --ink-soft:#43506B; --ink-mute:#717C95;
+    --line:rgba(21,32,58,.12);
+    --shadow:0 1px 2px rgba(11,22,38,.04),0 8px 30px rgba(11,22,38,.08);
+    --maxw:1080px; --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Hanken Grotesk',sans-serif;background:var(--cream);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4{font-family:'Bricolage Grotesque',sans-serif;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+  ::selection{background:var(--amber);color:var(--navy-900)}
+  a{color:var(--navy-700);text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* Top bar */
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(250,246,238,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .back{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;color:var(--ink-soft)}
+  .back:hover{color:var(--navy-700)}
+  .brand{font-family:'Bricolage Grotesque';font-weight:700;font-size:17px;letter-spacing:-.02em}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--navy-800),var(--navy-700));color:var(--cream);padding:64px 0 56px}
+  .eyebrow{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-bright);margin-bottom:18px}
+  .hero h1{font-size:clamp(28px,4.6vw,42px);color:#fff;max-width:24ch}
+  .hero p.lede{margin-top:18px;font-size:18px;color:rgba(255,255,255,.82);max-width:66ch}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+  .chip{font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18)}
+  .meta{margin-top:22px;font-size:14px;color:rgba(255,255,255,.6)}
+
+  /* Sections */
+  section{padding:54px 0}
+  .sec-label{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-dark);margin-bottom:12px}
+  h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:8px}
+  h3{font-size:20px;margin:30px 0 8px;color:var(--navy-700)}
+  p{margin:14px 0;color:var(--ink-soft);font-size:16.5px}
+  p strong,li strong{color:var(--ink)}
+  ul{margin:14px 0 14px 2px;list-style:none}
+  ul li{position:relative;padding-left:24px;margin:9px 0;color:var(--ink-soft)}
+  ul li::before{content:"";position:absolute;left:2px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--amber)}
+  ol.plain{list-style:decimal;margin:14px 0 14px 22px}
+  ol.plain li{padding-left:6px;color:var(--ink-soft);margin:9px 0}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:30px 32px}
+  .demo-note{font-size:13.5px;color:var(--ink-mute);font-style:italic;margin-top:6px}
+
+  /* Chart figures */
+  .fig-section{background:var(--cream-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .fig{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:18px 0}
+  .fig img{width:100%;display:block;border-radius:8px}
+  .fig-cap{font-size:14px;color:var(--ink-mute);padding:10px 6px 2px}
+  .fig-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}
+  @media (max-width:760px){.fig-grid{grid-template-columns:1fr}}
+
+  .dash-actions{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:12px 22px;border-radius:999px;border:1px solid transparent;transition:.2s}
+  .btn-primary{background:var(--navy-700);color:var(--cream)}
+  .btn-primary:hover{background:var(--navy-900);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--navy-700);border-color:var(--line)}
+  .btn-ghost:hover{background:#fff}
+  .btn-sm{font-size:13.5px;padding:9px 16px}
+
+  /* Data table */
+  table.data{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  table.data th,table.data td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line)}
+  table.data th{background:var(--navy-700);color:var(--cream);font-weight:600;font-family:'Bricolage Grotesque'}
+  table.data tr:last-child td{border-bottom:none}
+  table.data td:last-child,table.data th:last-child{text-align:right}
+
+  /* Business question blocks */
+  .bq{border-left:3px solid var(--amber);padding:4px 0 4px 22px;margin:26px 0}
+  .bq h4{font-size:18px;color:var(--navy-700);margin-bottom:4px}
+
+  /* Code */
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--cream-3);padding:2px 7px;border-radius:6px;color:var(--navy-800)}
+  pre{background:var(--navy-900);color:#E8EEF7;padding:18px 20px;border-radius:10px;overflow-x:auto;margin:16px 0;font-size:13.5px}
+  pre code{background:none;color:inherit;padding:0}
+
+
+  /* Stat callouts */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+  .stat .n{font-family:'Bricolage Grotesque';font-size:26px;font-weight:700;color:var(--navy-700)}
+  .stat .l{font-size:13px;color:var(--ink-mute);margin-top:2px}
+  .sig{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:8px}
+  .sig-yes{background:rgba(224,160,48,.16);color:var(--amber-dark)}
+  .sig-no{background:rgba(67,80,107,.1);color:var(--ink-soft)}
+
+  /* Validation / problem-solving cards */
+  .vcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:26px 28px;margin:20px 0}
+  .vcard .vtag{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--amber-dark);background:var(--cream-3);padding:4px 11px;border-radius:6px;margin-bottom:13px}
+  .vcard h4{margin:0 0 14px;color:var(--navy-700);font-size:19px}
+  .vstep{display:grid;grid-template-columns:108px 1fr;gap:14px;margin:11px 0;align-items:start}
+  .vstep .lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding-top:3px}
+  .vstep.problem .lbl{color:#B0463C}
+  .vstep.diag .lbl{color:var(--amber-dark)}
+  .vstep.fix .lbl{color:#3A7D4E}
+  .vstep p{margin:0;font-size:15.5px;color:var(--ink-soft)}
+  .vshows{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink-soft)}
+  .vshows strong{color:var(--navy-700)}
+  @media (max-width:600px){.vstep{grid-template-columns:1fr;gap:3px}.vstep .lbl{padding-top:0}}
+
+  /* Recommendation cards */
+  .reco-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}
+  @media (max-width:760px){.reco-grid{grid-template-columns:1fr}}
+  .reco{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 26px}
+  .reco h4{color:var(--navy-700);font-size:17px;margin-bottom:8px}
+
+  /* Competency grid */
+  .comp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:18px}
+  .comp{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow)}
+  .comp h4{font-size:15.5px;color:var(--navy-700);margin-bottom:6px}
+  .comp p{font-size:14.5px;margin:0}
+
+  /* Footer */
+  footer{background:var(--navy-900);color:rgba(255,255,255,.7);padding:40px 0;text-align:center;font-size:14.5px}
+  footer a{color:var(--amber-bright);font-weight:600}
+
+  @media (max-width:640px){
+    .hero{padding:48px 0 40px}
+    section{padding:40px 0}
+    .card{padding:22px 20px}
+  }
+
+  /* Status pills and pipeline steps */
+  .pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 10px;border-radius:999px}
+  .pill-pass{background:rgba(58,125,78,.12);color:#2F6B41}
+  .pill-warn{background:rgba(189,131,28,.15);color:#8A5F12}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:22px 0}
+  .step{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 18px 16px}
+  .step .num{font-family:'Bricolage Grotesque';font-weight:700;font-size:13px;color:var(--amber-dark);letter-spacing:.08em}
+  .step h4{font-size:16px;color:var(--navy-700);margin:6px 0 6px}
+  .step p{font-size:14px;margin:0}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-scroll table.data{min-width:640px}
+  table.data td.num,table.data th.num{text-align:right;white-space:nowrap}
+  table.data td:last-child,table.data th:last-child{text-align:left}
+  table.data td.num:last-child,table.data th.num:last-child{text-align:right}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <a class="back" href="index.html">&larr; Back to portfolio</a>
+    <span class="brand">Prachi Dabli</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Self-directed &middot; Retail data operations</span>
+    <h1>Retail Data Operations: Cleaning and Reconciling a Million Transaction Lines</h1>
+    <p class="lede">The routine work behind every retail report: take a raw transaction extract, decide which lines can be trusted, route the rest to the team that owns them, and prove that nothing was lost on the way to the clean tables.</p>
+    <div class="chips">
+      <span class="chip">Python (pandas)</span>
+      <span class="chip">SQL (SQLite)</span>
+      <span class="chip">Excel</span>
+      <span class="chip">Data quality</span>
+      <span class="chip">Reconciliation</span>
+    </div>
+    <p class="meta">1,067,371 real transaction lines &middot; UK online gift retailer &middot; December 2009 to December 2011 &middot; every row and every pound reconciled</p>
+  </div>
+</header>
+
+<!-- DATA SOURCE -->
+<section style="padding:26px 0 0">
+  <div class="wrap">
+    <div class="card" style="padding:22px 26px">
+      <p style="margin:0;font-size:15px"><strong>Real, public data.</strong> This project uses the <strong>Online Retail II</strong> dataset from the UCI Machine Learning Repository: every transaction of a UK-based online retailer selling gift-ware, many of its customers wholesalers, between 01/12/2009 and 09/12/2011 (donated by Dr Daqing Chen). It was loaded from the CRAN package <code>onlineretail2</code>, which republishes the UCI data with the donor's permission for non-commercial use, and checked against UCI's published figures before any other step ran. Nothing on this page is simulated.</p>
+    </div>
+  </div>
+</section>
+
+<!-- OBJECTIVE -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Objective</div>
+    <h2>The job: a trustworthy weekly sales dataset</h2>
+    <p>A data operations analyst at a retailer is rarely asked for insight first. They are asked whether the numbers can be trusted. This project treats the dataset as the raw extract an analyst would receive and does that job end to end: <strong>check the extract, apply documented rules, route every problem line to an owner, reconcile the result back to source, and publish the weekly reports and an Excel pack the rest of the business would use.</strong></p>
+    <p>The raw extract looks clean at a glance: eight columns, no blank invoice numbers or prices. Underneath, it holds 34,335 exact duplicate rows, postage and bank charges mixed in with products, bad-debt write-offs, warehouse notes such as "damaged" and "thrown away" on zero-price lines, 17,915 cancellations, test products, and 170 products sold under two codes that differ only by letter case.</p>
+    <div class="steps">
+      <div class="step"><div class="num">STEP 1</div><h4>Ingest and verify</h4><p>Load the extract and stop if it does not match the published row count, columns and date range.</p></div>
+      <div class="step"><div class="num">STEP 2</div><h4>Apply rules</h4><p>Give every line one disposition and any warnings from a documented rules catalogue.</p></div>
+      <div class="step"><div class="num">STEP 3</div><h4>Clean and reconcile</h4><p>Build sales, returns and exceptions tables and prove every row and pound is accounted for.</p></div>
+      <div class="step"><div class="num">STEP 4</div><h4>Load and report</h4><p>Load SQLite with constraints, check the load, and run the recurring SQL reports.</p></div>
+      <div class="step"><div class="num">STEP 5</div><h4>Publish the pack</h4><p>Produce the Excel operations pack and charts for the people who own each issue.</p></div>
+    </div>
+    <p class="demo-note">The whole pipeline runs with one command in about 35 seconds, and a full rerun from scratch reproduced every output file byte for byte.</p>
+  </div>
+</section>
+
+<!-- STEP 1 -->
+<section class="fig-section">
+  <div class="wrap">
+    <div class="sec-label">Step 1</div>
+    <h2>Check the extract before trusting it</h2>
+    <p>The dataset came from a republished copy rather than UCI directly, so the first step compares it with UCI's own description. The pipeline stops if any check fails, because every later number depends on this one.</p>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Row count</td><td>1,067,371</td><td>1,067,371</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Columns</td><td>Invoice, StockCode, Description, Quantity, InvoiceDate, Price, CustomerID, Country</td><td>Same eight, same order</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>First invoice</td><td>01/12/2009 07:45</td><td>01/12/2009 07:45</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Last invoice</td><td>09/12/2011 12:50</td><td>09/12/2011 12:50</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>No blank invoice, code, quantity, date, price or country</td><td>0 blanks</td><td>0 blanks</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Quantities are whole numbers</td><td>0 fractional</td><td>0 fractional</td><td><span class="pill pill-pass">PASS</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="demo-note">Demonstrates: validating a data source on arrival, and making the pipeline refuse to run on an extract it cannot vouch for.</p>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Step 2</div>
+    <h2>A rules catalogue, not ad hoc filtering</h2>
+    <p>Every line gets <strong>exactly one disposition</strong>, assigned in a fixed priority order, so it can be counted once and only once later. Each rule names what happens to the line and which team owns it. Rules were written after profiling the data, not before: the codes behind postage, fees and test products were read off the extract itself.</p>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Disposition</th><th>Rule</th><th>Owner</th><th class="num">Lines</th><th class="num">Net value</th></tr></thead>
+      <tbody>
+        <tr><td>D1</td><td>Exact duplicate row</td><td>All eight fields identical to an earlier row; keep the first</td><td>Data operations</td><td class="num">34,335</td><td class="num">£431,717</td></tr>
+        <tr><td>D2</td><td>Test record</td><td>Stock code TEST001 or TEST002</td><td>Data operations</td><td class="num">17</td><td class="num">£204</td></tr>
+        <tr><td>D3</td><td>Finance or manual entry</td><td>Codes B (bad debt), M, ADJUST, BANK CHARGES, AMAZONFEE, CRUK</td><td>Finance</td><td class="num">1,620</td><td class="num">&minus;£488,295</td></tr>
+        <tr><td>D4</td><td>Gift voucher</td><td>Codes gift_0001_* and GIFT: a liability, not product revenue</td><td>Finance</td><td class="num">101</td><td class="num">£1,687</td></tr>
+        <tr><td>D5</td><td>Postage, carriage, discount or samples</td><td>Codes POST, DOT, C2, C3, D, S</td><td>Fulfilment</td><td class="num">4,063</td><td class="num">£414,540</td></tr>
+        <tr><td>D6</td><td>Zero-price stock adjustment</td><td>Price is 0: damaged, missing, found or undescribed lines</td><td>Inventory</td><td class="num">5,963</td><td class="num">£0</td></tr>
+        <tr><td>D7</td><td>Cancellation or return</td><td>Invoice number starts with C</td><td>Customer service</td><td class="num">17,915</td><td class="num">&minus;£716,463</td></tr>
+        <tr><td>D8</td><td>Valid product sale</td><td>Passes every rule above</td><td>Data operations</td><td class="num">1,003,357</td><td class="num">£19,643,862</td></tr>
+        <tr><td></td><td><strong>All raw lines</strong></td><td></td><td></td><td class="num"><strong>1,067,371</strong></td><td class="num"><strong>£19,287,251</strong></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Warnings</strong> sit on top of dispositions. They never remove a line; they flag it for follow-up, because a sale with no customer ID is still a sale.</p>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Warning</th><th>Owner</th><th class="num">Lines flagged</th><th class="num">Share checked</th></tr></thead>
+      <tbody>
+        <tr><td>W1</td><td>Missing customer ID</td><td>Data operations</td><td class="num">227,089</td><td class="num">22.2%</td></tr>
+        <tr><td>W2</td><td>Country recorded as "Unspecified"</td><td>Data operations</td><td class="num">750</td><td class="num">0.07%</td></tr>
+        <tr><td>W3</td><td>Stock code used with more than one description</td><td>Product data</td><td class="num">244,160</td><td class="num">23.9%</td></tr>
+        <tr><td>W4</td><td>Non-standard product code format</td><td>Product data</td><td class="num">3,383</td><td class="num">0.33%</td></tr>
+        <tr><td>W5</td><td>Quantity of 10,000 or more</td><td>Sales</td><td class="num">13</td><td class="num">&lt;0.01%</td></tr>
+        <tr><td>W6</td><td>Unit price above 0 but below 1p</td><td>Product data</td><td class="num">17</td><td class="num">&lt;0.01%</td></tr>
+        <tr><td>W7</td><td>Return with no earlier matching sale to that customer</td><td>Customer service</td><td class="num">1,725</td><td class="num">9.8% of returns</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="demo-note">W1 to W6 are checked on the 1,021,272 sales and returns lines; W7 on the 17,587 returns that carry a customer ID.</p>
+  </div>
+</section>
+
+<section class="fig-section" style="padding-top:0">
+  <div class="wrap">
+    <div class="fig">
+      <img src="retail-data-operations/images/01_where_rows_went.png" alt="Horizontal bar chart of the 64,014 lines that are not product sales: 34,335 duplicates, 17,915 returns, 5,963 zero-price adjustments, 4,063 postage and discount lines, 1,620 finance entries, 101 gift vouchers and 17 test records">
+    </div>
+    <p class="fig-cap">Duplicates are the largest single problem: 34,335 lines across 5,391 invoices, worth £431,717. Left in, they would overstate sales by about 2.2%.</p>
+    <p class="demo-note">Demonstrates: turning data quality from judgement calls into documented, ordered, owned rules that can be rerun every week.</p>
+  </div>
+</section>
+
+<!-- STEP 3 -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Step 3</div>
+    <h2>Reconcile: every row and every pound accounted for</h2>
+    <p>Cleaning is only trustworthy if it can be shown to lose nothing. The pipeline splits the extract into three tables (sales, returns and an exceptions log with a reason code and owner on every line) and then proves the split is complete. These checks gate the run: if any fails, nothing is published.</p>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Reconciliation check</th><th class="num">Expected</th><th class="num">Actual</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Rows: raw = sales + returns + exceptions</td><td class="num">1,067,371</td><td class="num">1,067,371</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Value: raw = sales + returns + exceptions</td><td class="num">£19,287,250.57</td><td class="num">£19,287,250.57</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Every raw row appears exactly once</td><td class="num">1,067,371</td><td class="num">1,067,371</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Sales lines with quantity or price of 0 or less</td><td class="num">0</td><td class="num">0</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Returns lines with a quantity of 0 or more</td><td class="num">0</td><td class="num">0</td><td><span class="pill pill-pass">PASS</span></td></tr>
+        <tr><td>Database load: rows and value per table match the files loaded (3 tables)</td><td class="num">3 of 3</td><td class="num">3 of 3</td><td><span class="pill pill-pass">PASS</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Integrity checks are reported separately and do not stop the run. All 39,516 sales invoices have one customer and one country. <strong>82 invoices</strong> have lines with more than one timestamp, so that check is a <span class="pill pill-warn">WARN</span>: 79 span exactly one minute, consistent with a long order keyed across a minute boundary, and three span 2, 4 and 9 minutes.</p>
+  </div>
+</section>
+
+<section class="fig-section" style="padding-top:0">
+  <div class="wrap">
+    <div class="fig">
+      <img src="retail-data-operations/images/02_value_bridge.png" alt="Waterfall chart from £19.29m of raw line value to £19.64m of product sales: duplicates lower it by £432k, finance entries raise it by £488k, postage and discounts lower it by £415k, test lines and vouchers by £2k, and moving returns to their own table raises it by £716k">
+    </div>
+    <p class="fig-cap">Product sales come out <em>higher</em> than the raw total, which surprises people the first time. The raw total is dragged down by £488k of negative finance entries (bad-debt write-offs, Amazon fees, bank charges) and £716k of returns. Once those move to their own tables, the remaining product sales are £19.64m, reported alongside returns of £716,463 (3.65% of sales).</p>
+    <p class="demo-note">Demonstrates: reconciliation as proof, and explaining a counterintuitive total before someone else has to ask about it.</p>
+  </div>
+</section>
+
+<!-- PRODUCT MASTER DATA -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Master data</div>
+    <h2>Fixing the product list, not just the transactions</h2>
+    <p>Many problems in transaction data start in the product master. The pipeline produces two fix lists for the product data team rather than quietly patching reports downstream.</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="n">622</div><div class="l">Stock codes sold under more than one description</div></div>
+      <div class="stat"><div class="n">60,137</div><div class="l">Sales and returns lines not using the proposed master description</div></div>
+      <div class="stat"><div class="n">170</div><div class="l">Products split across an upper and a lowercase code</div></div>
+      <div class="stat"><div class="n">4,895 &rarr; 4,725</div><div class="l">Distinct product codes in sales, before and after standardising</div></div>
+    </div>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Stock code</th><th>Proposed master description</th><th>Other descriptions in use</th><th class="num">Lines to fix</th></tr></thead>
+      <tbody>
+        <tr><td>21212</td><td>PACK OF 72 RETROSPOT CAKE CASES</td><td>PACK OF 72 RETRO SPOT CAKE CASES</td><td class="num">1,445</td></tr>
+        <tr><td>20725</td><td>LUNCH BAG RED RETROSPOT</td><td>LUNCH BAG RED SPOTTY</td><td class="num">1,260</td></tr>
+        <tr><td>22197</td><td>SMALL POPCORN HOLDER</td><td>POPCORN HOLDER; POPCORN HOLDER , SMALL</td><td class="num">979</td></tr>
+        <tr><td>15056BL</td><td>EDWARDIAN PARASOL BLACK</td><td>Also sold as code 15056bl</td><td class="num">87</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>The proposed master description is the one used most often, with doubled spaces collapsed. In the clean tables every code is upper case and carries its master description, which cuts distinct descriptions in sales from 5,337 to 4,695. The decision on wording stays with the product team; the list gives them the evidence and the size of each fix.</p>
+    <p class="demo-note">Demonstrates: tracing a reporting problem back to its source, and handing the owner a sized, prioritised fix list.</p>
+  </div>
+</section>
+
+<!-- STEP 4 -->
+<section class="fig-section">
+  <div class="wrap">
+    <div class="sec-label">Step 4</div>
+    <h2>Recurring SQL reports on a constrained database</h2>
+    <p>The clean tables load into SQLite with constraints that encode the rules: a sales quantity must be positive, a return's invoice must start with C, every exception must carry a reason code. A load reconciliation then compares row counts and values in the database against the files loaded. Four reports are plain SQL files, so they can be rerun weekly or moved to another database unchanged.</p>
+    <pre><code>-- 01_weekly_trading.sql (extract)
+SELECT s.invoice_week,
+       CASE WHEN s.invoice_week IN (b.first_week, b.last_week)
+            THEN 'Partial' ELSE 'Full' END                          AS week_status,
+       s.orders,
+       s.gross_sales_gbp,
+       COALESCE(r.returns_gbp, 0)                                   AS returns_gbp,
+       ROUND(s.gross_sales_gbp - COALESCE(r.returns_gbp, 0), 2)     AS net_sales_gbp,
+       ROUND(100.0 * s.lines_missing_customer / s.sales_lines, 2)   AS pct_lines_missing_customer
+FROM weekly_sales s
+CROSS JOIN bounds b
+LEFT JOIN weekly_returns r ON r.invoice_week = s.invoice_week
+ORDER BY s.invoice_week;</code></pre>
+    <div class="fig">
+      <img src="retail-data-operations/images/04_weekly_net_sales.png" alt="Line chart of weekly net product sales from December 2009 to December 2011, mostly between £100k and £200k, rising each autumn to a peak of £369k in the week commencing 14 November 2011, with gaps at the two Christmas weeks">
+    </div>
+    <p class="fig-cap">102 full weeks average £180,020 of net product sales, with a clear autumn peak each year: the highest is w/c 14/11/2011 at £369k. The first and last weeks of the extract are partial and plotted separately. The line breaks at the two Christmas weeks with no sales at all (w/c 28/12/2009 and 27/12/2010) instead of drawing a slope across them.</p>
+    <div class="fig">
+      <img src="retail-data-operations/images/03_missing_customer_by_month.png" alt="Line chart of the share of sales lines with no customer ID by month, between 14.3% in October 2010 and 38.4% in January 2011, averaging 22.2%">
+    </div>
+    <p class="fig-cap">Missing customer IDs are not a one-off: the share swings from 14.3% (October 2010) to 38.4% (January 2011). That points to a recurring capture problem at source, worth raising with whoever owns checkout and order entry, rather than something to clean up once.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h3 style="margin-top:0">What the reports surfaced</h3>
+    <div class="bq">
+      <h4>Two bulk orders were reversed within minutes</h4>
+      <p>An order for 80,995 units of "PAPER CRAFT , LITTLE BIRDIE" on 09/12/2011 was cancelled 12 minutes later, and one for 74,215 storage jars on 18/01/2011 was cancelled 16 minutes later. Together they put £245,653 into gross sales that came straight back out. The large-quantity warning (W5) flags both, and they top the returns-by-product report, so neither can distort a weekly figure unnoticed.</p>
+    </div>
+    <div class="bq">
+      <h4>One return in ten has no matching sale</h4>
+      <p>1,725 of the 17,587 returns that carry a customer ID (9.8%) have no earlier sale of that product, in at least that quantity, to that customer within the extract. Some originals will simply predate December 2009, so this is a list to investigate rather than an accusation; the work queue gives customer service the specific lines.</p>
+    </div>
+    <div class="bq">
+      <h4>Exceptions arrive as a work queue, not a spreadsheet of problems</h4>
+      <p>The 46,099 exception lines are grouped by owner: 34,352 for data operations (duplicates and test records), 1,721 for finance, 4,063 for fulfilment and 5,963 for inventory. Each group arrives with its rule, its action and its total value.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 5 -->
+<section class="fig-section">
+  <div class="wrap">
+    <div class="sec-label">Step 5</div>
+    <h2>The Excel operations pack</h2>
+    <p>Most of the people acting on this work live in Excel, so the pipeline finishes by writing a formatted workbook with frozen headers, filters and currency and percentage formats. It has one sheet per audience:</p>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th>Sheet</th><th>What it holds</th><th>Who it is for</th></tr></thead>
+      <tbody>
+        <tr><td>Summary</td><td>Headline counts, values and check results for the run</td><td>Manager</td></tr>
+        <tr><td>Rules</td><td>The full rules catalogue with lines flagged and value per rule</td><td>Everyone</td></tr>
+        <tr><td>Reconciliation</td><td>Raw to clean tables, and clean tables to database</td><td>Data operations, audit</td></tr>
+        <tr><td>Invoice integrity</td><td>Customer, country and timestamp consistency checks</td><td>Data operations</td></tr>
+        <tr><td>Exceptions queue</td><td>Exceptions grouped by owner, with actions and value</td><td>Finance, fulfilment, inventory</td></tr>
+        <tr><td>Exceptions sample</td><td>Up to 200 example lines per reason (918 lines)</td><td>Owners reviewing a rule</td></tr>
+        <tr><td>Weekly trading</td><td>104 weeks of orders, sales, returns and net sales</td><td>Trading, finance</td></tr>
+        <tr><td>Returns by product</td><td>Top 25 products by value returned, with return rates</td><td>Customer service, buying</td></tr>
+        <tr><td>Description fixes</td><td>622 stock codes with a proposed master description</td><td>Product data</td></tr>
+        <tr><td>Case-split codes</td><td>170 products sold under two codes differing by case</td><td>Product data</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn-primary" href="retail-data-operations/outputs/retail_data_ops_pack.xlsx" download>Download the Excel pack &darr;</a>
+      <a class="btn btn-ghost" href="retail-data-operations/outputs/03_exceptions_log.csv" download>Full exceptions log (CSV, 46,099 lines) &darr;</a>
+    </div>
+    <p class="demo-note">Demonstrates: delivering data work in the format its users actually work in, with the evidence attached.</p>
+  </div>
+</section>
+
+<!-- PROBLEM SOLVING -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Validation and problem-solving</div>
+    <h2>What went wrong during the build, and what was done</h2>
+    <p>Every entry below comes from the project's build log, written as problems happened.</p>
+
+    <div class="vcard">
+      <span class="vtag">Integrity check &middot; 82 invoices</span>
+      <h4>A check failed, and loosening it would have hidden the evidence</h4>
+      <div class="vstep problem"><span class="lbl">Problem</span><p>The first run expected every line of a sales invoice to share one timestamp. 82 of 39,516 invoices failed, which stopped the pipeline.</p></div>
+      <div class="vstep diag"><span class="lbl">Diagnosis</span><p>Measuring the gap showed 79 invoices span exactly one minute and three span 2, 4 and 9 minutes: a data entry pattern, not missing or corrupt data.</p></div>
+      <div class="vstep fix"><span class="lbl">Fix</span><p>Split checks into two kinds. Reconciliation checks (completeness) must pass or the run stops; integrity checks report PASS or WARN with the evidence. The 82 invoices stay visible as a WARN instead of disappearing behind a wider tolerance.</p></div>
+      <p class="vshows"><strong>What it shows:</strong> investigating a failure before changing a rule, and knowing which checks should block a release.</p>
+    </div>
+
+    <div class="vcard">
+      <span class="vtag">Product codes &middot; 3,383 lines</span>
+      <h4>"Non-standard codes" turned out to be duplicate products</h4>
+      <div class="vstep problem"><span class="lbl">Problem</span><p>The code format rule flagged 3,383 lines, far more than the few web-shop codes expected.</p></div>
+      <div class="vstep diag"><span class="lbl">Diagnosis</span><p>Grouping the flagged codes by pattern showed most had a lowercase suffix, and almost every lowercase code also existed in upper case: <code>15056bl</code> and <code>15056BL</code> are the same parasol.</p></div>
+      <div class="vstep fix"><span class="lbl">Fix</span><p>Added a dedicated check listing the 170 split products for the product team, and standardised codes to upper case in the clean tables.</p></div>
+      <p class="vshows"><strong>What it shows:</strong> reading what a rule actually caught, rather than reporting its count.</p>
+    </div>
+
+    <div class="vcard">
+      <span class="vtag">Master data check &middot; 1,214 &rarr; 622</span>
+      <h4>The description check was counting warehouse notes</h4>
+      <div class="vstep problem"><span class="lbl">Problem</span><p>The first profile found 1,214 stock codes with more than one description.</p></div>
+      <div class="vstep diag"><span class="lbl">Diagnosis</span><p>Many "descriptions" were notes on zero-price adjustment lines, such as "damaged", "check" and "thrown away", not product names.</p></div>
+      <div class="vstep fix"><span class="lbl">Fix</span><p>Ran the check only on sales and returns, after adjustments are routed out, giving 622 genuine conflicts.</p></div>
+      <p class="vshows"><strong>What it shows:</strong> ordering checks so one problem does not inflate the count of another.</p>
+    </div>
+
+    <div class="vcard">
+      <span class="vtag">Weekly report &middot; 106 weeks, 104 rows</span>
+      <h4>A chart that quietly drew across two empty weeks</h4>
+      <div class="vstep problem"><span class="lbl">Problem</span><p>The weekly sales line looked continuous, but the extract spans 106 weeks and the SQL report returned 104.</p></div>
+      <div class="vstep diag"><span class="lbl">Diagnosis</span><p>A week with no sales produces no row. The missing weeks were both over Christmas.</p></div>
+      <div class="vstep fix"><span class="lbl">Fix</span><p>The chart now breaks at those weeks and its legend says why.</p></div>
+      <p class="vshows"><strong>What it shows:</strong> checking that a report's row count matches the period it claims to cover.</p>
+    </div>
+  </div>
+</section>
+
+<!-- RECOMMENDATIONS -->
+<section class="fig-section">
+  <div class="wrap">
+    <div class="sec-label">Recommendations</div>
+    <h2>Fix at source, so next week's extract needs less cleaning</h2>
+    <div class="reco-grid">
+      <div class="reco"><h4>Stop duplicates at export</h4><p style="margin:0">34,335 lines across 5,391 invoices are exact copies down to the minute, which looks more like lines being written twice than ordered twice. Worth checking with whoever owns the order export.</p></div>
+      <div class="reco"><h4>Make customer ID mandatory</h4><p style="margin:0">22.2% of lines cannot be tied to a customer, and the share moves month to month. A required field at order entry would fix it upstream.</p></div>
+      <div class="reco"><h4>Give charges their own transaction type</h4><p style="margin:0">Postage, bank charges, Amazon fees and bad-debt write-offs share the product field today: 5,784 lines over these two years. A separate transaction type would let reports exclude them without a rules list to maintain.</p></div>
+      <div class="reco"><h4>Clean the product master once</h4><p style="margin:0">Applying the 622 description fixes and merging the 170 case-split codes removes the two largest recurring warnings from every future report.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIMITATIONS -->
+<section>
+  <div class="wrap">
+    <div class="sec-label">Limitations</div>
+    <h2>What this project does not show</h2>
+    <ul>
+      <li>The rules are inferred from the data and its UCI description, not from the retailer's own systems. In a real role, the meaning of codes such as <code>M</code> (manual) or <code>S</code> (samples) would be confirmed with the teams that create them.</li>
+      <li>The proposed master descriptions are a starting point for the product team, chosen by frequency, not a decision about which wording is correct.</li>
+      <li>Unmatched returns are limited by the extract window: a return in December 2009 may match a sale from before the data starts.</li>
+      <li>The pipeline runs on a two-year historical extract in one batch. A live version would process each week's extract incrementally and keep the exceptions log as a running history.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- COMPETENCY -->
+<section class="fig-section">
+  <div class="wrap">
+    <div class="sec-label">Competency shown</div>
+    <h2>Skills for an entry-level data operations role</h2>
+    <div class="comp-grid">
+      <div class="comp"><h4>Data quality rules</h4><p>Profiling a real extract and turning findings into documented, ordered rules with owners and actions.</p></div>
+      <div class="comp"><h4>Reconciliation</h4><p>Proving that every row and every pound survives cleaning and loading, and making the pipeline stop when it does not.</p></div>
+      <div class="comp"><h4>SQL</h4><p>A constrained schema, CTEs, joins and conditional aggregation in plain, portable SQL files.</p></div>
+      <div class="comp"><h4>Excel</h4><p>A formatted, filterable operations pack built for the people who act on each issue.</p></div>
+      <div class="comp"><h4>Python automation</h4><p>pandas pipeline steps that rerun with one command and reproduce identical outputs.</p></div>
+      <div class="comp"><h4>Master data</h4><p>Finding product master problems and handing the owner a sized fix list.</p></div>
+      <div class="comp"><h4>Attention to detail</h4><p>Investigating failed checks, odd counts and missing weeks before reporting them.</p></div>
+      <div class="comp"><h4>Documentation</h4><p>A rules catalogue, a README runbook and a build log of genuine problems.</p></div>
+    </div>
+
+    <div class="dash-actions">
+      <a class="btn btn-primary" href="retail-data-operations/README.md">README and runbook</a>
+      <a class="btn btn-ghost" href="retail-data-operations/BUILD_LOG.md">Build log</a>
+      <a class="btn btn-ghost" href="retail-data-operations/code/config.py" download>config.py (rules) &darr;</a>
+      <a class="btn btn-ghost" href="retail-data-operations/code/02_quality_checks.py" download>02_quality_checks.py &darr;</a>
+      <a class="btn btn-ghost" href="retail-data-operations/code/03_clean_and_reconcile.py" download>03_clean_and_reconcile.py &darr;</a>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn-ghost btn-sm" href="retail-data-operations/sql/00_schema.sql" download>00_schema.sql &darr;</a>
+      <a class="btn btn-ghost btn-sm" href="retail-data-operations/sql/01_weekly_trading.sql" download>01_weekly_trading.sql &darr;</a>
+      <a class="btn btn-ghost btn-sm" href="retail-data-operations/sql/02_returns_by_product.sql" download>02_returns_by_product.sql &darr;</a>
+      <a class="btn btn-ghost btn-sm" href="retail-data-operations/sql/03_exceptions_queue.sql" download>03_exceptions_queue.sql &darr;</a>
+      <a class="btn btn-ghost btn-sm" href="retail-data-operations/sql/04_warnings_by_month.sql" download>04_warnings_by_month.sql &darr;</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Data: Online Retail II, UCI Machine Learning Repository, donated by Dr Daqing Chen (Chen, Sain and Guo, 2012), loaded via the CRAN package onlineretail2. Used here for non-commercial portfolio purposes.</p>
+    <p style="margin-top:10px"><a href="index.html">&larr; Back to portfolio</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

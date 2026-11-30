@@ -1,0 +1,8 @@
+code,name,label,rule,action,owner,rows_flagged,rows_checked,pct_flagged,value_gbp
+W1,MISSING_CUSTOMER_ID,Missing customer ID,CustomerID is blank,Keep for revenue; exclude from customer analysis,Data operations,227089,1021272,22.235897978207568,2568806.36
+W2,UNSPECIFIED_COUNTRY,Unspecified country,Country is 'Unspecified',Look up from the customer record,Data operations,750,1021272,0.07343783047023711,10905.16
+W3,MULTIPLE_DESCRIPTIONS,Stock code has several descriptions,The stock code appears with more than one description,Add to the product master fix list,Product data,244160,1021272,23.90744091681746,5086910.109999999
+W4,NONSTANDARD_CODE,Non-standard product code format,Code is not 5 digits plus up to 2 capital letters,Confirm with product data and standardise,Product data,3383,1021272,0.33125357397441624,53380.617
+W5,LARGE_QUANTITY,Very large quantity,"Absolute quantity of 10,000 or more",Confirm with sales before reporting,Sales,13,1021272,0.0012729223948174434,17029.600000000006
+W6,SUB_PENNY_PRICE,Price below 1p,Unit price above 0 but below £0.01,Check the price list,Product data,17,1021272,0.0016645908239920413,0.017
+W7,UNMATCHED_RETURN,Return with no matching sale,Customer has no earlier sale of this stock code in at least the returned quantity,Investigate; original sale may predate the extract,Customer service,1725,17587,9.808381190652186,-43007.79
