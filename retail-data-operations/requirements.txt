@@ -1,0 +1,6 @@
+pandas==3.1.1
+numpy==2.4.6
+pyarrow==26.0.1
+pyreadr==0.5.9
+openpyxl==3.1.5
+matplotlib==3.11.2

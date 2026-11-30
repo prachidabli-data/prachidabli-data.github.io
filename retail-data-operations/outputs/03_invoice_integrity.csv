@@ -1,0 +1,4 @@
+check,invoices_checked,invoices_failing,status,note
+Sales invoices with more than one customer,39516,0,PASS,
+Sales invoices with more than one country,39516,0,PASS,
+Sales invoices whose lines carry more than one timestamp,39516,82,WARN,"79 span exactly one minute (lines keyed across a minute boundary); 3 span longer, the longest 9 minutes"

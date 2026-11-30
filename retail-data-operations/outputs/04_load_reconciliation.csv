@@ -1,0 +1,4 @@
+table_name,rows_loaded,value_gbp,rows_in_file,value_in_file,status
+sales,1003357,19643861.64,1003357,19643861.64,PASS
+returns,17915,-716462.57,17915,-716462.57,PASS
+exceptions,46099,359851.5,46099,359851.5,PASS
